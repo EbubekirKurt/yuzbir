@@ -18,8 +18,7 @@ Masayı kuran kişi şunları seçer:
 | İşlek uyarısı | Açık / Kapalı, varsayılan kapalı (açıkken işlek taş ya da okey atmadan önce "101 ceza yazılır" onayı sorulur) |
 
 - Masada her zaman **4 oyuncu** olur.
-- **Tekli modda** boş koltuklar **bot** ile doldurulabilir.
-- **Eşli modda bot eklenemez.**
+- Boş koltuklar **bot** ile doldurulabilir (tekli ve eşli modda; eşli modda bot eş ya da rakip olabilir).
 - Eşli modda eşler **karşılıklı** oturur. Bu yüzden insan eşinin attığı taşı hiçbir zaman alamaz.
 
 ---
@@ -226,7 +225,7 @@ Tam tablo:
 - **Masa düzeni:** Seri perler masanın solunda, çiftler sağında; oyuncuya göre ayrılmadan açılış sırasıyla alt alta eklenir, 7 sıradan sonra sağdaki sütuna geçer. Alan dolarsa perler kaydırma gerekmeden orantılı olarak küçülür.
 - **Masadaki okey:** Masaya açılmış perlerdeki ve atılan taşlar arasındaki okeyler her zaman beyaz, üzerinde "OKEY" yazılı görünür.
 - **Okeyi işaretleme:** Istakadaki okey taşı normal taş gibi görünür. Oyuncu okeye **çift tıklarsa** taş beyaza döner ve üzerinde "OKEY" yazar. Tekrar çift tıklarsa eski haline döner. Diğer taşlarda çift tıklamanın etkisi yoktur.
-- **Botlar** (sadece tekli mod). Masa sahibi boş koltuğa iki seviyeden birini ekler:
+- **Botlar** (tekli ve eşli mod). Masa sahibi boş koltuğa iki seviyeden birini ekler:
   - **Çaylak bot** (`Bot 1`, `Bot 2`…): **elini açmaz** ve soldan taş almaz. Sadece desteden çekip **küçük ve işlek olmayan** bir taş atar. El açmadığı için her elde **202 × k** yazar.
   - **Usta bot** (`Usta 1`, `Usta 2`…): bütün kurallarla oynar. Göstergeyi bildirir; açabildiği an seri ya da çiftle açar (açılışı önceden doğruladığı için hatalı açmaz); açtıktan sonra yeni per/çift indirir, işler ve masadaki okeyi alır. Açılışını tamamlayacaksa ya da açtıktan sonra hemen kullanabilecekse soldan taş alır. Taş atarken okey ve işlek atmaz; perlerine yaramayan, açmışsa yüksek, açmamışsa düşük değerli taşı ve masada eşi görünmüş (başkasına yaramayacak) taşları tercih eder. Okeyi elde tutar, el sonu yaklaşınca (destede 12'den az taş ya da açmış bir rakibin elinde 3 ya da daha az taş) okeyi de işler.
   - Bot puanları da tabloya yazılır; botlar aylık sıralamaya girmez.

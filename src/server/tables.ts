@@ -195,7 +195,6 @@ export class Table {
   setBot(requester: string, seat: number, add: boolean, level: BotLevel = 'caylak'): string | null {
     if (requester !== this.hostId) return 'Sadece masa sahibi bot ekleyebilir.';
     if (this.game) return 'Oyun başladı.';
-    if (this.settings.mode === 'esli') return 'Eşli modda bot eklenemez.';
     if (seat < 0 || seat > 3) return 'Geçersiz koltuk.';
     if (add) {
       if (this.seats[seat]) return 'Bu koltuk dolu.';

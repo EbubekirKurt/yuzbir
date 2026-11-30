@@ -36,12 +36,17 @@ export function rulesSummary(s: Settings): string[] {
       ? 'İlk açılış 101 seri veya 5 çift, sonrakiler en yüksek açılışın en az 1 üstü'
       : 'Herkes 101 seri veya 5 çift ile açar',
     'Baraj: 150+ seri veya 7+ çift açan -101 yazar',
+    ...(esli
+      ? [
+          s.katlamali
+            ? s.esKatlama
+              ? 'Eşinin açılışı da senin sınırını yükseltir'
+              : 'Sadece rakip takımın açılışı sınırını yükseltir'
+            : 'Eşler karşılıklı oturur',
+        ]
+      : []),
     esli
-      ? s.katlamali
-        ? s.esKatlama
-          ? 'Eşinin açılışı da senin sınırını yükseltir'
-          : 'Sadece rakip takımın açılışı sınırını yükseltir'
-        : 'Eşler karşılıklı oturur, eşli modda bot eklenemez'
+      ? 'Boş koltuklara bot eklenebilir (eş ya da rakip): Çaylak bot el açmaz, Usta bot açar ve işler'
       : 'Boş koltuklara bot eklenebilir: Çaylak bot el açmaz, Usta bot açar ve işler',
     `${s.hands} el · Hamle süresi ${s.turnSeconds} sn · İşlek uyarısı ${s.islekUyari === false ? 'kapalı' : 'açık'}`,
   ];

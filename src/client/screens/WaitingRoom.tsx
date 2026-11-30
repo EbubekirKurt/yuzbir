@@ -68,14 +68,19 @@ export function WaitingRoom({ table }: { table: TableView }) {
                     {s ? (s.isYou ? `${s.name} (sen)` : s.name) : 'Boş koltuk'}
                   </span>
                   <span className="hint">
-                    {esli && rel !== 0 ? (partner ? 'Eşin' : 'Rakip') : s?.isBot ? (s.botLevel === 'usta' ? 'Usta bot · açar, işler' : 'Çaylak bot · el açmaz') : s && !s.connected ? 'Bağlantı koptu' : s ? 'Hazır' : 'Bekleniyor'}
+                    {(() => {
+                      const role = esli && rel !== 0 ? (partner ? 'Eşin' : 'Rakip') : null;
+                      const bot = s?.isBot ? (s.botLevel === 'usta' ? 'Usta bot · açar, işler' : 'Çaylak bot · el açmaz') : null;
+                      if (role && bot) return `${role} · ${s?.botLevel === 'usta' ? 'Usta bot' : 'Çaylak bot'}`;
+                      return role ?? bot ?? (s && !s.connected ? 'Bağlantı koptu' : s ? 'Hazır' : 'Bekleniyor');
+                    })()}
                   </span>
-                  {table.youAreHost && !esli && rel !== 0 && s?.isBot && (
+                  {table.youAreHost && rel !== 0 && s?.isBot && (
                     <button className="btn small" onClick={() => socket.emit('table:bot', { seat, add: false })}>
                       Botu çıkar
                     </button>
                   )}
-                  {table.youAreHost && !esli && rel !== 0 && !s && (
+                  {table.youAreHost && rel !== 0 && !s && (
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button className="btn small" title="Sadece çeker ve atar, el açmaz" onClick={() => socket.emit('table:bot', { seat, add: true, level: 'caylak' })}>
                         Çaylak bot
