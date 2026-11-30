@@ -51,7 +51,7 @@ export interface Opening {
   value: number; // seri toplamı ya da çift sayısı
 }
 
-export type RowStatus = 'bitti' | 'acti' | 'acmadi';
+export type RowStatus = 'bitti' | 'esiBitti' | 'acti' | 'acmadi';
 
 export interface HandRow {
   seat: number;

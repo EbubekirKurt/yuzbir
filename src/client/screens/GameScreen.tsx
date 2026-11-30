@@ -509,7 +509,7 @@ export function GameScreen({ table, mobile = false }: { table: TableView; mobile
   else if (!myTurn) hint = `Sıra ${g.players[g.turn].name}'de`;
   else if (g.phase === 'draw') hint = 'Sıra sende · Desteden çek ya da soldan al';
   else if (g.deckCount === 0) hint = 'Destenin son taşını çektin · Taşını atınca el biter';
-  else if (g.pendingLeftId !== null) hint = 'Soldan aldığın taşla aç ya da geri koy';
+  else if (g.pendingLeftId !== null) hint = opened ? 'Soldan aldığın taşı işle ya da perle indir; kullanamıyorsan geri koy' : 'Soldan aldığın taşla aç ya da geri koy';
   else if (autoSpots) hint = `Masada ${autoSpots} yer yanıyor · Tıklayarak elindeki taşı işle`;
   else if (opened && layable.length) hint = `Istakanda ${layable.length} yeni per var · "Perleri indir" ile masaya koy`;
   else hint = opened ? 'İşle, per indir ya da taşını at' : 'Aç ya da bir taş seçip at';

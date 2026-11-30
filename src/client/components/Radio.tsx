@@ -22,8 +22,15 @@ function StarIcon({ filled }: { filled: boolean }) {
 interface Saved {
   categoryId?: string;
   stationId?: string;
+  /** Eski kayıt: doğrudan ses kazancı (0-1) */
   volume?: number;
+  /** Kaydırıcı konumu (0-100) */
+  level?: number;
 }
+
+/** Kulak sesi logaritmik duyar: kaydırıcı konumunu küpüyle kazanca çevir, kısık uçta ince ayar olsun. */
+const gainOf = (level: number) => Math.pow(Math.max(0, Math.min(100, level)) / 100, 3);
+const levelOf = (gain: number) => Math.round(Math.cbrt(Math.max(0, Math.min(1, gain))) * 100);
 
 function readSaved(): Saved {
   try {
@@ -64,7 +71,8 @@ export function Radio() {
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [volume, setVolume] = useState(saved.current.volume ?? 0.6);
+  const [level, setLevel] = useState(() => saved.current.level ?? (saved.current.volume !== undefined ? levelOf(saved.current.volume) : 70));
+  const volume = gainOf(level);
   const failCount = useRef(0);
   /** null: favoriler yüklenemedi (ör. giriş yapılmamış), yıldızlar gizlenir. */
   const [favIds, setFavIds] = useState<string[] | null>(null);
@@ -96,8 +104,8 @@ export function Radio() {
 
   useEffect(() => {
     if (audio.current) audio.current.volume = volume;
-    writeSaved({ categoryId: catId, stationId: station?.id ?? saved.current.stationId, volume });
-  }, [volume, catId, station]);
+    writeSaved({ categoryId: catId, stationId: station?.id ?? saved.current.stationId, level });
+  }, [volume, level, catId, station]);
 
   // Kanal listesi ilk açılışta yüklenir.
   useEffect(() => {
@@ -300,7 +308,7 @@ export function Radio() {
                 <path d="M4 9h4l5-4v14l-5-4H4z" />
                 <path d="M16.5 8.5a5 5 0 0 1 0 7" />
               </svg>
-              <input type="range" min={0} max={1} step={0.05} value={volume} aria-label="Ses düzeyi" onChange={(e) => setVolume(Number(e.target.value))} />
+              <input type="range" min={0} max={100} step={1} value={level} aria-label="Ses düzeyi" aria-valuetext={`%${level}`} title={`Ses: %${level}`} onChange={(e) => setLevel(Number(e.target.value))} />
             </label>
           </div>
           <div className="radio-credit">Kanallar: radio-browser.info</div>

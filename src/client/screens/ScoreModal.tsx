@@ -1,6 +1,6 @@
 import type { GameView, Settings } from '../../shared/types';
 
-const STATUS_LABEL = { bitti: 'Bitti', acti: 'Açtı', acmadi: 'Açmadı' } as const;
+const STATUS_LABEL = { bitti: 'Bitti', esiBitti: 'Eşi bitti', acti: 'Açtı', acmadi: 'Açmadı' } as const;
 
 function openText(kind: 'seri' | 'cift' | null, value: number) {
   if (!kind) return '—';
@@ -163,7 +163,7 @@ export function ScoreModal(props: {
                   ))}
                 </div>
                 <p className="hint" style={{ margin: 0, fontSize: 15 }}>
-                  Kalan puanı = elde kalan × k (çiftle açan için × 2k). Açmayan oyuncu 202 × k yazar. Elde kalan okey 101 sayılır. Cezalar ve baraj ayrıca eklenir.
+                  Kalan puanı = elde kalan × k (çiftle açan için × 2k). Açmayan oyuncu 202 × k yazar. Eşli modda bitenin eşi 0 yazar. Elde kalan okey 101 sayılır. Cezalar ve baraj ayrıca eklenir.
                 </p>
               </>
             )}

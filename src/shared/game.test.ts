@@ -463,3 +463,129 @@ describe('kalıcılık', () => {
     expect(r.logId).toBeGreaterThan(0);
   });
 });
+
+describe('açtıktan sonra soldan alma', () => {
+  /** Seat 0 seriyle açmış; masada B 7-8-9 var. Solundaki (seat 3) yığında verilen taş. */
+  function openedWithLeft(leftTile: Tile) {
+    const g = setup();
+    const { melds, hand } = openingHand();
+    g.players[0].hand = hand;
+    g.turn = 0;
+    g.phase = 'play';
+    expect(g.open(0, 'seri', melds.map((m) => m.map((x) => x.id))).ok).toBe(true);
+    g.players[0].hand.push(t('K', 1), t('Y', 4));
+    g.piles[3] = [leftTile];
+    g.phase = 'draw';
+    expect(g.takeLeft(0).ok).toBe(true);
+    return g;
+  }
+
+  it('soldan alınan taş kullanılmadan taş atılamaz', () => {
+    const left = t('B', 10);
+    const g = openedWithLeft(left);
+    const other = g.players[0].hand.find((x) => x.color === 'K' && x.num === 1)!;
+    expect(g.discard(0, other.id).ok).toBe(false);
+    expect(g.discard(0, left.id).ok).toBe(false);
+  });
+
+  it('taş işlenince atılabilir, soldan aldırana ceza yazılmaz', () => {
+    const left = t('B', 10);
+    const g = openedWithLeft(left);
+    const run = g.table.find((m) => m.tiles.some((x) => x.color === 'B' && x.num === 9))!;
+    expect(g.extend(0, left.id, run.id).ok).toBe(true);
+    const other = g.players[0].hand.find((x) => x.color === 'K' && x.num === 1)!;
+    expect(g.discard(0, other.id).ok).toBe(true);
+    expect(g.players[3].penalties).toEqual([]);
+  });
+
+  it('kullanamıyorsa geri koyup desteden çekebilir', () => {
+    const left = t('R', 2);
+    const g = openedWithLeft(left);
+    expect(g.cancelLeft(0).ok).toBe(true);
+    expect(g.piles[3].at(-1)?.id).toBe(left.id);
+    expect(g.phase).toBe('draw');
+  });
+
+  it('süresi dolarsa taş geri konur ve oyun devam eder', () => {
+    const left = t('R', 2);
+    const g = openedWithLeft(left);
+    g.autoPlay(0);
+    expect(g.piles[3].some((x) => x.id === left.id)).toBe(true);
+    expect(g.turn).toBe(1);
+  });
+});
+
+describe('eşli: eşi biten', () => {
+  it('bitenin eşi el puanı yazmaz, cezası ayrıca yazılır', () => {
+    const g = setup({ ...SOLO, mode: 'esli' });
+    const { melds, hand } = openingHand();
+    g.players[0].hand = hand;
+    g.players[1].hand = [t('K', 4), t('K', 6)];
+    g.players[1].opened = 'seri';
+    g.players[2].hand = [t('B', 4), t('B', 6), okeyTile()]; // seat 0'ın eşi, açmamış
+    g.players[2].penalties = [{ amount: 101, reason: 'İşlek attı' }];
+    g.players[3].hand = [t('Y', 4)];
+    g.turn = 0;
+    g.phase = 'play';
+    g.open(0, 'seri', melds.map((m) => m.map((x) => x.id)));
+    g.players[0].hand = [t('Y', 1)];
+    g.discard(0, g.players[0].hand[0].id);
+    const rows = g.history[0].rows;
+    expect(rows[0].total).toBe(-101);
+    expect(rows[2].status).toBe('esiBitti');
+    expect(rows[2].base).toBe(0);
+    expect(rows[2].total).toBe(101); // sadece cezası
+    expect(rows[1].total).toBe(10);
+    expect(rows[3].total).toBe(202);
+  });
+
+  it('tekli modda karşıdaki oyuncu normal puan yazar', () => {
+    const g = setup();
+    const { melds, hand } = openingHand();
+    g.players[0].hand = hand;
+    g.players[2].hand = [t('B', 4)];
+    g.players[1].hand = [t('K', 4)];
+    g.players[1].opened = 'seri'; // kimse-açmadan katı devreye girmesin
+    g.turn = 0;
+    g.phase = 'play';
+    g.open(0, 'seri', melds.map((m) => m.map((x) => x.id)));
+    g.players[0].hand = [t('Y', 1)];
+    g.discard(0, g.players[0].hand[0].id);
+    expect(g.history[0].rows[2].status).toBe('acmadi');
+    expect(g.history[0].rows[2].total).toBe(202);
+  });
+});
+
+describe('okeyin yerindeki taş işlektir', () => {
+  const meld = (kind: 'run' | 'group' | 'pair', tiles: Tile[], reps: Face[]) => ({ id: 1, owner: 1, kind, tiles, reps });
+
+  it('serideki okeyin yerine geçtiği taş', () => {
+    const table = [meld('run', [t('Y', 5), okeyTile(), t('Y', 7)], [{ color: 'Y', num: 5 }, { color: 'Y', num: 6 }, { color: 'Y', num: 7 }])];
+    expect(isIslek(t('Y', 6), table, OKEY)).toBe(true);
+    expect(isIslek(t('B', 6), table, OKEY)).toBe(false);
+  });
+
+  it('çiftteki okeyin yerine geçtiği taş', () => {
+    const table = [meld('pair', [t('K', 9), okeyTile()], [{ color: 'K', num: 9 }, { color: 'K', num: 9 }])];
+    expect(isIslek(t('K', 9), table, OKEY)).toBe(true);
+    expect(isIslek(t('K', 8), table, OKEY)).toBe(false);
+  });
+
+  it('4 taşlı gruptaki okeyin rengi işlektir; 3 taşlıda okeyin yeri değil eksik renk işlenebildiği için işlek', () => {
+    const four = [meld('group', [t('B', 10), t('K', 10), t('Y', 10), okeyTile()], [{ color: 'B', num: 10 }, { color: 'K', num: 10 }, { color: 'Y', num: 10 }, { color: 'R', num: 10 }])];
+    expect(isIslek(t('R', 10), four, OKEY)).toBe(true);
+    const three = [meld('group', [t('B', 10), t('K', 10), okeyTile()], [{ color: 'B', num: 10 }, { color: 'K', num: 10 }, { color: 'Y', num: 10 }])];
+    expect(isIslek(t('R', 10), three, OKEY)).toBe(true); // eksik renk işlenebilir
+  });
+
+  it('okeyin yerindeki taşı atana 101 ceza yazılır', () => {
+    const g = setup();
+    g.table.push(meld('run', [t('Y', 5), okeyTile(), t('Y', 7), t('Y', 8), t('Y', 9), t('Y', 10), t('Y', 11), t('Y', 12), t('Y', 13)], [5, 6, 7, 8, 9, 10, 11, 12, 13].map((num) => ({ color: 'Y' as const, num }))));
+    const y6 = t('Y', 6);
+    g.players[0].hand = [y6, t('B', 1)];
+    g.turn = 0;
+    g.phase = 'play';
+    expect(g.discard(0, y6.id).ok).toBe(true);
+    expect(g.players[0].penalties).toEqual([{ amount: 101, reason: 'İşlek attı (sarı 6)' }]);
+  });
+});

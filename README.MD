@@ -105,7 +105,7 @@ Masayı kuran kişi şunları seçer:
   - Ceza **taşın değeri × 10** olur. Örneğin 7 için 70.
   - Taşı alan **çiftle** açtıysa ceza 2 katına çıkar. Örneğin 7 için 140.
   - Alınan taş **okey** ise, okeyin açılışta yerine geçtiği taşın değeri esas alınır. Okey mavi 12 yerine kullanıldıysa ceza 120, çiftse 240 olur.
-- **Elini açmış** oyuncu soldan taş alırsa kimseye ceza yazılmaz.
+- **Elini açmış** oyuncu soldan taş alırsa kimseye ceza yazılmaz, ama aldığı taşı **aynı tur masada kullanmak zorundadır**: bir pere işler, yeni bir perde/çiftte indirir ya da masadaki bir okeyin yerine koyar. Kullanmadan taş atamaz; kullanamıyorsa taşı geri koyup desteden çeker (süre dolarsa taş kendiliğinden geri konur).
 
 ---
 
@@ -127,7 +127,7 @@ Masayı kuran kişi şunları seçer:
 
 | Durum | Ceza | Kime |
 |---|---|---|
-| **İşlek** atmak (masadaki bir pere işlenebilecek taşı atmak; açmamış oyuncular dahil) | 101 | Atan |
+| **İşlek** atmak (masadaki bir pere işlenebilecek ya da masadaki bir per/çiftte okeyin yerine geçtiği taşı atmak; açmamış oyuncular dahil) | 101 | Atan |
 | **Okey** atmak | 101 | Atan |
 | Hatalı açma | 101 | Açan |
 | Atılan taş sonraki oyuncuya açtırırsa | Taş × 10 (çiftse × 20) | Atan |
@@ -165,6 +165,7 @@ Okeyle bitirmek tek başına katı değiştirmez.
 | Elini açmamış | **202 × k** |
 | Seriyle açmış kaybeden | **k × elinde kalan** |
 | Çiftle açmış kaybeden | **2k × elinde kalan** |
+| Eşli modda bitenin eşi | **0** (cezaları ve barajı ayrıca yazılır) |
 
 **Elinde kalanın** hesabı:
 - Taşların sayı değerleri toplanır.

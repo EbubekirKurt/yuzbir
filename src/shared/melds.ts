@@ -147,5 +147,16 @@ export function extendMeld(
 /** İşlek: masadaki bir pere işlenebilecek (okey olmayan) taş. */
 export function isIslek(tile: Tile, table: TableMeld[], okey: Face): boolean {
   if (isJoker(tile, okey)) return false;
-  return table.some((m) => extendMeld(m, tile, okey) !== null);
+  return table.some((m) => extendMeld(m, tile, okey) !== null || canTakeOkey(m, tile, okey));
+}
+
+/**
+ * Bu taş masadaki perde bir okeyin yerine konup okey alınabilir mi?
+ * (Oyundaki okey alma kuralıyla aynı: 3 taşlı grupta okeyin rengi belli olmadığı için alınamaz.)
+ */
+export function canTakeOkey(meld: TableMeld, tile: Tile, okey: Face): boolean {
+  if (isJoker(tile, okey)) return false;
+  if (meld.kind === 'group' && meld.tiles.length < 4) return false;
+  const f = face(tile, okey);
+  return meld.tiles.some((t, i) => isJoker(t, okey) && meld.reps[i]?.color === f.color && meld.reps[i]?.num === f.num);
 }

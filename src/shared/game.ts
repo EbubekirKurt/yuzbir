@@ -289,13 +289,16 @@ export class Game {
     const p = this.players[seat];
     p.hand.push(tile);
     this.phase = 'play';
-    if (!p.opened) {
-      this.pendingLeft = { tile, from };
-      this.addLog(`${this.name(seat)} soldan ${tileName(tile)} aldı, bu tur açmak zorunda.`);
-    } else {
-      this.addLog(`${this.name(seat)} soldan ${tileName(tile)} aldı.`);
-    }
+    // Soldan alınan taş bu tur masada kullanılmalı: açmamış oyuncu onunla açar,
+    // açmış oyuncu onu işler, yeni perde indirir ya da masadaki okeyin yerine koyar.
+    this.pendingLeft = { tile, from };
+    this.addLog(`${this.name(seat)} soldan ${tileName(tile)} aldı, bu tur ${p.opened ? 'masada kullanmak' : 'açmak'} zorunda.`);
     return ok();
+  }
+
+  /** Açmış oyuncu soldan aldığı taşı masaya koyduysa yükümlülük kalkar. */
+  private leftUsed(tileIds: number[]) {
+    if (this.pendingLeft && tileIds.includes(this.pendingLeft.tile.id)) this.pendingLeft = null;
   }
 
   cancelLeft(seat: number): Result {
@@ -432,6 +435,7 @@ export class Game {
     if (!analysis || analysis.melds.length === 0)
       return fail(p.opened === 'cift' ? 'Geçerli bir çift seçmelisin.' : 'Geçerli bir per ya da çift seçmelisin.');
     this.placeMelds(seat, analysis.melds);
+    this.leftUsed(analysis.melds.flatMap((m) => m.tiles.map((t) => t.id)));
     this.addLog(`${this.name(seat)} masaya ${analysis.melds.length} ${p.opened === 'cift' ? 'çift' : 'per'} indirdi.`);
     return ok();
   }
@@ -451,6 +455,7 @@ export class Game {
       meld.tiles.push(tile);
       meld.reps.push(face(tile, this.okey));
       this.removeFromHand(seat, [tileId]);
+      this.leftUsed([tileId]);
       this.addLog(`${this.name(seat)} göstergenin yanına ${tileName(tile)} koydu.`);
       return ok();
     }
@@ -475,6 +480,7 @@ export class Game {
       }
     }
     this.removeFromHand(seat, [tileId]);
+    this.leftUsed([tileId]);
     this.addLog(`${this.name(seat)} ${tileName(tile)} işledi.`);
     return ok();
   }
@@ -497,6 +503,7 @@ export class Game {
       return fail(`Okey burada ${faceName(rep)} yerine kullanılıyor.`);
     meld.tiles[pos] = tile;
     this.removeFromHand(seat, [tileId]);
+    this.leftUsed([tileId]);
     this.players[seat].hand.push(target);
     this.addLog(`${this.name(seat)} masadaki okeyi aldı.`);
     if (meld.owner !== seat && !this.isPartner(meld.owner, seat)) {
@@ -509,8 +516,12 @@ export class Game {
     const err = this.checkTurn(seat, 'play');
     if (err) return err;
     const p = this.players[seat];
-    if (this.pendingLeft && !p.opened)
-      return fail('Soldan aldığın taşla açmalı ya da taşı geri koymalısın.');
+    if (this.pendingLeft)
+      return fail(
+        p.opened
+          ? 'Soldan aldığın taşı bu tur masada kullanmalısın (işle, perle indir ya da okeyin yerine koy) ya da geri koymalısın.'
+          : 'Soldan aldığın taşla açmalı ya da taşı geri koymalısın.',
+      );
     const tile = this.findInHand(seat, tileId);
     if (!tile) return fail('Bu taş elinde yok.');
     this.removeFromHand(seat, [tileId]);
@@ -568,7 +579,7 @@ export class Game {
   /** Süresi dolan oyuncu ya da bot için: çek (veya pas), sonra işlek olmayan en düşük taşı at. */
   autoPlay(seat: number): void {
     if (this.turn !== seat || this.phase === 'handEnd' || this.phase === 'gameOver') return;
-    if (this.pendingLeft && !this.players[seat].opened) this.cancelLeft(seat);
+    if (this.pendingLeft) this.cancelLeft(seat);
     if (this.phase === 'draw') {
       if (this.deck.length === 0) return;
       this.draw(seat);
@@ -608,6 +619,11 @@ export class Game {
       if (seat === finisher) {
         status = 'bitti';
         base = -101 * k;
+      } else if (finisher !== null && this.isPartner(seat, finisher)) {
+        // Eşli modda eşi biten oyuncu el puanı yazmaz (cezaları ve barajı ayrıca işlenir).
+        status = 'esiBitti';
+        kat = 0;
+        base = 0;
       } else if (!p.opened) {
         status = 'acmadi';
         base = 202 * k;

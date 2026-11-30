@@ -447,6 +447,7 @@ button.tile { cursor: pointer; }
 .r { text-align: right; }
 .status { display: inline-block; padding: 4px 12px; border: 2px solid var(--outline); border-radius: 999px; font-weight: 800; font-size: 14px; white-space: nowrap; }
 .status.bitti { background: #bdebb0; }
+.status.esiBitti { background: #dff3d6; }
 .status.acti { background: #cfe3ff; }
 .status.acmadi { background: #f1e4cf; }
 .pen { padding: 4px 10px; border-radius: 10px; background: #ffe1da; font-weight: 800; font-size: 15px; color: #8a1f1a; }
@@ -534,7 +535,7 @@ button.tile { cursor: pointer; }
 .radio-msg { font-weight: 700; font-size: 14px; }
 .radio-controls { display: flex; align-items: center; gap: 8px; }
 .radio-vol { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--text); }
-.radio-vol input { width: 96px; accent-color: var(--orange); }
+.radio-vol input { width: 140px; accent-color: var(--orange); }
 .radio-credit { font-size: 11px; font-weight: 700; color: var(--text-soft); text-align: right; }
 
 /* ---------- tema düğmesi ---------- */
