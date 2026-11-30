@@ -19,6 +19,7 @@ export function Lobby(props: {
   onJoin: (id: string) => void;
   onProfile: () => void;
   onLogout: () => void;
+  onRanking: () => void;
 }) {
   return (
     <>
@@ -52,9 +53,14 @@ export function Lobby(props: {
                 Masaya oturmadan önce profilini düzenleyebilirsin: sağ üstteki adına tıkla.
               </span>
             </div>
-            <button className="btn go big" onClick={props.onCreate}>
-              Yeni Masa Kur
-            </button>
+            <div className="lobby-actions" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <button className="btn big" onClick={props.onRanking}>
+                🏆 Aylık sıralama
+              </button>
+              <button className="btn go big" onClick={props.onCreate}>
+                Yeni Masa Kur
+              </button>
+            </div>
           </div>
 
           {!props.me.emailVerified && (

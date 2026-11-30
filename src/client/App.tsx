@@ -8,6 +8,7 @@ import { CreateTable } from './screens/CreateTable';
 import { EmailLinkScreen, emailLinkFromUrl } from './screens/EmailLinkScreen';
 import { GameScreen } from './screens/GameScreen';
 import { JoinScreen } from './screens/JoinScreen';
+import { Leaderboard } from './screens/Leaderboard';
 import { Lobby } from './screens/Lobby';
 import { WaitingRoom } from './screens/WaitingRoom';
 import { api, ApiError, socket } from './socket';
@@ -88,6 +89,7 @@ export default function App() {
   const [table, setTable] = useState<TableView | null>(null);
   const [creating, setCreating] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [rankingOpen, setRankingOpen] = useState(false);
   const [joinId, setJoinId] = useState<string | null>(tableIdFromUrl());
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [invites, setInvites] = useState<TableInvite[]>([]);
@@ -200,6 +202,7 @@ export default function App() {
     }
     setCreating(false);
     setProfileOpen(false);
+    setRankingOpen(false);
     setJoinId(null);
   };
 
@@ -245,6 +248,8 @@ export default function App() {
         </div>
       </>
     );
+  } else if (rankingOpen) {
+    screen = <Leaderboard me={me} onBack={() => setRankingOpen(false)} />;
   } else if (creating) {
     screen = <CreateTable onCancel={() => setCreating(false)} />;
   } else {
@@ -256,6 +261,7 @@ export default function App() {
         onJoin={(id) => setJoinId(id)}
         onProfile={() => setProfileOpen(true)}
         onLogout={logout}
+        onRanking={() => setRankingOpen(true)}
       />
     );
   }

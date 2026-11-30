@@ -2,7 +2,9 @@
 // İki yol: DISCORD_BOT_TOKEN + DISCORD_CHANNEL_ID (bot) ya da DISCORD_WEBHOOK_URL (webhook).
 // İkisi de yoksa hiçbir şey gönderilmez.
 import type { HandResult, Settings } from '../shared/types';
-import { dbReady, markDiscordResult, pendingDiscordGames, type SavedGame } from './db';
+import { findUser } from './auth';
+import { claimOnce, dbReady, gamesBetween, markDiscordResult, pendingDiscordGames, releaseOnce, type SavedGame } from './db';
+import { buildLeaderboard, monthKeyOf, monthLabel, monthRange, shiftMonth, type RankedGame } from './leaderboard';
 import { renderResultImage } from './resultImage';
 
 const IMAGE_NAME = 'puan-tablosu.png';
@@ -283,4 +285,50 @@ export function startDiscordScheduler() {
   }
   setTimeout(() => void flushDiscordQueue(), 15_000); // açılışta bekleyenleri gönder
   setInterval(() => void flushDiscordQueue(), minutes * 60_000);
+  // Ay sonu sıralaması: yeni ay başlayınca biten ayın özeti bir kez gönderilir.
+  setTimeout(() => void postMonthlySummary(), 30_000);
+  setInterval(() => void postMonthlySummary(), 15 * 60_000);
+}
+
+// ---------- ay sonu sıralama özeti ----------
+
+
+/** Biten ayın sıralamasını bir kez Discord'a gönderir (yeni ayın ilk saatlerinde zamanlayıcı çağırır). */
+export async function postMonthlySummary(now = new Date()) {
+  if (!discordConfigured() || !dbReady()) return;
+  const key = shiftMonth(monthKeyOf(now), -1);
+  const lock = `monthly-discord:${key}`;
+  if (!(await claimOnce(lock))) return;
+  try {
+    const [start, end] = monthRange(key);
+    const rows = buildLeaderboard((await gamesBetween(start, end)) as unknown as RankedGame[]);
+    if (!rows.length) return; // o ay oyun yok: kilit kalır, tekrar denenmez
+    for (const r of rows) {
+      const u = await findUser(r.userId).catch(() => null);
+      if (u) r.name = u.displayName;
+    }
+    const champ = rows.filter((r) => r.rank === 1);
+    const lines = rows.slice(0, 8).map(
+      (r) => `${MEDALS[r.rank - 1] ?? `**${r.rank}.**`} **${esc(r.name)}** — ${r.points} puan · ${r.games} oyun · ${r.wins} birincilik`,
+    );
+    const siteUrl = process.env.SITE_URL || undefined;
+    const embed: Record<string, unknown> = {
+      author: { name: 'Yüzbir · Aylık sıralama' },
+      title: `🏆 ${monthLabel(key)} şampiyonu: ${champ.map((r) => r.name).join(', ')}`.slice(0, 256),
+      description: lines.join('\n').slice(0, 4000),
+      color: COLOR_WIN,
+      footer: { text: 'Tekli: 1. 3 puan, 2. 2, 3. 1 · Eşli: kazanan takım 3, berabere 1' },
+      timestamp: end.toISOString(),
+    };
+    if (siteUrl) embed.url = siteUrl;
+    const message = { embeds: [embed], allowed_mentions: { parse: [] as string[] } };
+    const token = process.env.DISCORD_BOT_TOKEN;
+    const channel = process.env.DISCORD_CHANNEL_ID;
+    if (token && channel) await post(`https://discord.com/api/v10/channels/${channel}/messages`, { Authorization: `Bot ${token}` }, message, null);
+    else await post(process.env.DISCORD_WEBHOOK_URL!, {}, { ...message, username: 'Yüzbir' }, null);
+    console.log(`[discord] ${monthLabel(key)} sıralaması gönderildi.`);
+  } catch (err) {
+    console.error('[discord] aylık sıralama gönderilemedi, sonra yeniden denenecek:', (err as Error).message);
+    await releaseOnce(lock);
+  }
 }

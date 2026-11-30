@@ -129,3 +129,34 @@ export async function recentGames(playerId: string, limit = 10) {
     .limit(limit)
     .toArray();
 }
+
+// ---------- aylık sıralama ----------
+
+/** Aralıkta biten oyunlar (sıralama için gereken alanlar). */
+export async function gamesBetween(start: Date, end: Date) {
+  if (!db) return [];
+  return db
+    .collection<SavedGame>('games')
+    .find({ finishedAt: { $gte: start, $lt: end } }, { projection: { _id: 0, 'settings.mode': 1, players: 1, totals: 1 } })
+    .toArray();
+}
+
+/**
+ * Tek seferlik işler için kilit (ör. ay sonu Discord özeti): ilk alan true alır.
+ * Veritabanı yoksa false (iş yapılmaz).
+ */
+export async function claimOnce(key: string): Promise<boolean> {
+  if (!db) return false;
+  try {
+    await db.collection<{ _id: string; at: Date }>('meta').insertOne({ _id: key, at: new Date() });
+    return true;
+  } catch (err) {
+    if ((err as { code?: number }).code === 11000) return false;
+    throw err;
+  }
+}
+
+export async function releaseOnce(key: string) {
+  if (!db) return;
+  await db.collection<{ _id: string }>('meta').deleteOne({ _id: key }).catch(() => undefined);
+}

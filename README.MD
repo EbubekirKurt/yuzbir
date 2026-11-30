@@ -211,6 +211,7 @@ Tam tablo:
   - **E-posta:** Kayıtta zorunludur, bir adres yalnızca bir hesapta kullanılabilir ve başka oyunculara hiçbir zaman gösterilmez. Kayıttan sonra adrese doğrulama linki gider (`/dogrula/<anahtar>`, 48 saat geçerli); doğrulanana kadar oynamaya engel yoktur, lobide uyarı görünür. E-postası olmayan eski hesaplara lobide "e-posta ekle" uyarısı çıkar. Adres profil sayfasından değiştirilebilir; değişince yeniden doğrulanır, eski adrese giden linkler geçersizleşir. Doğrulama maili dakikada en fazla bir kez tekrar istenebilir.
   - **Şifremi unuttum:** Giriş ekranındaki linkten e-posta yazılır; adres kayıtlıysa sıfırlama linki gider (`/sifre/<anahtar>`, 30 dakika geçerli, tek kullanımlık). Adres kayıtlı olsun olmasın aynı yanıt verilir. Yeni şifre kaydedilince o hesabın bütün oturumları kapanır ve oyuncu yeni oturumla giriş yapmış olur. Link anahtarlarının veritabanında yalnızca SHA-256 özeti tutulur (`email_tokens`, süresi dolan kendiliğinden silinir).
 - **Arkadaşlar:** Lobinin sağındaki panelden kullanıcı adıyla arkadaş isteği gönderilir; gelen istekler kabul/ret edilir, gönderilen istek geri çekilebilir, arkadaşlıktan çıkarılabilir. İki taraf birbirine istek gönderirse doğrudan arkadaş olunur (en fazla 100 arkadaş). Listede arkadaşın çevrimiçi mi, lobide mi, hangi masada olduğu görünür; bekleme salonundaki bir arkadaşın masasına **Katıl** ile gidilir.
+- **Aylık sıralama:** Lobideki **🏆 Aylık sıralama** düğmesiyle açılır; önceki aylara geçilebilir. Her biten oyun puan kazandırır: tekli modda 1. 3, 2. 2, 3. 1, 4. 0 puan (eşit toplamlar aynı sırayı paylaşır); eşli modda kazanan takımın iki oyuncusu 3'er, beraberlikte herkes 1'er, kaybeden takım 0 puan. Eşitlikte birincilik sayısı, o da eşitse daha az oyun önde. Ay Türkiye saatine göre değişir, botlar listeye girmez. Yeni ay başlayınca biten ayın sıralaması ve şampiyonu bir kez Discord kanalına gönderilir (veritabanındaki `meta` koleksiyonuyla tek sefer garanti edilir).
 - **Davet:** Masa kurarken çevrimiçi arkadaşlar işaretlenir, masa kurulunca davet gider; bekleme salonunda da **Davet et** ile sonradan davet edilir. Davet edilen kişide köşede bir kart çıkar (**Katıl** → masaya katılma ekranı; 60 sn sonra kaybolur). Sunucu yalnızca kabul edilmiş arkadaşlara ve masada oturan kişinin davetine izin verir.
 - **Profil:** Her oyuncu profil fotoğrafı ve masada görünen adını değiştirebilir (lobide sağ üstteki adına tıklayarak ya da masaya katılma ekranında). Fotoğraf 192×192 JPEG'e küçültülerek saklanır.
 - **Davet linki:** Linki açan kişi giriş yapmamışsa önce giriş/kayıt ekranına gider. Giriş yaptıktan sonra **masaya katılma ekranı** açılır: masadakileri ve kuralları görür, profilini düzenler, sonra "Masaya otur" der. Lobiden "Katıl" da aynı ekrana götürür.
@@ -225,11 +226,10 @@ Tam tablo:
 - **Masa düzeni:** Seri perler masanın solunda, çiftler sağında; oyuncuya göre ayrılmadan açılış sırasıyla alt alta eklenir, 7 sıradan sonra sağdaki sütuna geçer. Alan dolarsa perler kaydırma gerekmeden orantılı olarak küçülür.
 - **Masadaki okey:** Masaya açılmış perlerdeki ve atılan taşlar arasındaki okeyler her zaman beyaz, üzerinde "OKEY" yazılı görünür.
 - **Okeyi işaretleme:** Istakadaki okey taşı normal taş gibi görünür. Oyuncu okeye **çift tıklarsa** taş beyaza döner ve üzerinde "OKEY" yazar. Tekrar çift tıklarsa eski haline döner. Diğer taşlarda çift tıklamanın etkisi yoktur.
-- **Botlar** (sadece tekli mod):
-  - Tek bir zorluk seviyesi vardır.
-  - Botlar **elini açmaz** ve soldan taş almaz. Sadece desteden çekip taş atar.
-  - Attıkları taş **küçük ve işlek olmayan** bir taştır.
-  - Bot puanları da tabloya yazılır. Botlar el açmadığı için her elde **202 × k** ceza alırlar.
+- **Botlar** (sadece tekli mod). Masa sahibi boş koltuğa iki seviyeden birini ekler:
+  - **Çaylak bot** (`Bot 1`, `Bot 2`…): **elini açmaz** ve soldan taş almaz. Sadece desteden çekip **küçük ve işlek olmayan** bir taş atar. El açmadığı için her elde **202 × k** yazar.
+  - **Usta bot** (`Usta 1`, `Usta 2`…): bütün kurallarla oynar. Göstergeyi bildirir; açabildiği an seri ya da çiftle açar (açılışı önceden doğruladığı için hatalı açmaz); açtıktan sonra yeni per/çift indirir, işler ve masadaki okeyi alır. Açılışını tamamlayacaksa ya da açtıktan sonra hemen kullanabilecekse soldan taş alır. Taş atarken okey ve işlek atmaz; perlerine yaramayan, açmışsa yüksek, açmamışsa düşük değerli taşı ve masada eşi görünmüş (başkasına yaramayacak) taşları tercih eder. Okeyi elde tutar, el sonu yaklaşınca (destede 12'den az taş ya da açmış bir rakibin elinde 3 ya da daha az taş) okeyi de işler.
+  - Bot puanları da tabloya yazılır; botlar aylık sıralamaya girmez.
 
 ---
 

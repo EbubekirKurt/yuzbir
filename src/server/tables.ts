@@ -1,7 +1,8 @@
 // Masalar: oturma, bot, oyun başlatma, süre sayacı ve otomatik oynama.
 import { randomUUID } from 'node:crypto';
 import { Game, type GameSnapshot } from '../shared/game';
-import type { ChatMessage, GameAction, LobbyTable, Settings, TablePeek, TableView } from '../shared/types';
+import type { BotLevel, ChatMessage, GameAction, LobbyTable, Settings, TablePeek, TableView } from '../shared/types';
+import { ustaTurn } from '../shared/usta';
 import { deleteTableSnapshot, saveGame, saveTableSnapshot } from './db';
 import { sendOrQueue } from './discord';
 
@@ -9,11 +10,15 @@ export interface Seat {
   playerId: string | null; // bot ise null
   name: string;
   isBot: boolean;
+  /** Eski kayıtlarda yok: Çaylak sayılır. */
+  botLevel?: BotLevel;
   connected: boolean;
   avatar: string | null;
 }
 
 const BOT_DELAY_MS = 1100;
+/** Usta bot biraz "düşünür" */
+const USTA_DELAY_MS = 1600;
 const FIRST_BOT_MOVE_MS = 6000;
 const DISCONNECTED_TURN_MS = 10_000;
 const NEXT_HAND_MS = 12_000;
@@ -187,15 +192,18 @@ export class Table {
     if (this.game) this.game.names[s] = name;
   }
 
-  setBot(requester: string, seat: number, add: boolean): string | null {
+  setBot(requester: string, seat: number, add: boolean, level: BotLevel = 'caylak'): string | null {
     if (requester !== this.hostId) return 'Sadece masa sahibi bot ekleyebilir.';
     if (this.game) return 'Oyun başladı.';
     if (this.settings.mode === 'esli') return 'Eşli modda bot eklenemez.';
     if (seat < 0 || seat > 3) return 'Geçersiz koltuk.';
     if (add) {
       if (this.seats[seat]) return 'Bu koltuk dolu.';
-      const botNo = this.seats.filter((s) => s?.isBot).length + 1;
-      this.seats[seat] = { playerId: null, name: `Bot ${botNo}`, isBot: true, connected: true, avatar: null };
+      const lvl: BotLevel = level === 'usta' ? 'usta' : 'caylak';
+      const taken = new Set(this.seats.map((s) => s?.name));
+      let n = 1;
+      while (taken.has(lvl === 'usta' ? `Usta ${n}` : `Bot ${n}`)) n++;
+      this.seats[seat] = { playerId: null, name: lvl === 'usta' ? `Usta ${n}` : `Bot ${n}`, isBot: true, botLevel: lvl, connected: true, avatar: null };
     } else {
       if (!this.seats[seat]?.isBot) return 'Bu koltukta bot yok.';
       this.seats[seat] = null;
@@ -283,7 +291,7 @@ export class Table {
     const seat = this.seats[g.turn]!;
     let ms: number;
     // Botun eldeki ilk hamlesi gecikir: diğer oyuncuların göstergeyi bildirmeye vakti olsun.
-    if (seat.isBot) ms = g.discardCount === 0 ? FIRST_BOT_MOVE_MS : BOT_DELAY_MS;
+    if (seat.isBot) ms = g.discardCount === 0 ? FIRST_BOT_MOVE_MS : seat.botLevel === 'usta' ? USTA_DELAY_MS : BOT_DELAY_MS;
     else if (!seat.connected && !(this.restoredAt && Date.now() - this.restoredAt < RESTORE_GRACE_MS))
       ms = Math.min(DISCONNECTED_TURN_MS, this.settings.turnSeconds * 1000);
     else ms = this.settings.turnSeconds * 1000;
@@ -292,7 +300,18 @@ export class Table {
     this.turnTimer = setTimeout(() => {
       this.turnTimer = null;
       if (!this.game || this.turnKey !== turnAtSchedule) return;
-      this.game.autoPlay(this.game.turn);
+      const g2 = this.game;
+      const s = this.seats[g2.turn];
+      if (s?.isBot && s.botLevel === 'usta') {
+        const before = `${g2.handNo}:${g2.discardCount}:${g2.turn}`;
+        try {
+          ustaTurn(g2, g2.turn);
+        } catch (err) {
+          console.error('[usta] hata:', err);
+        }
+        // Usta turu bitiremediyse (olmamalı) oyun takılmasın.
+        if (`${g2.handNo}:${g2.discardCount}:${g2.turn}` === before) g2.autoPlay(g2.turn);
+      } else g2.autoPlay(g2.turn);
       this.turnKey = '';
       this.schedule();
       this.onChange(this);
@@ -374,7 +393,7 @@ export class Table {
       youAreHost: this.hostId === playerId,
       mySeat: mySeat >= 0 ? mySeat : null,
       seats: this.seats.map((s) =>
-        s ? { name: s.name, isBot: s.isBot, connected: s.connected, isYou: s.playerId === playerId, avatar: s.avatar } : null,
+        s ? { name: s.name, isBot: s.isBot, botLevel: s.isBot ? s.botLevel ?? 'caylak' : undefined, connected: s.connected, isYou: s.playerId === playerId, avatar: s.avatar } : null,
       ),
       status: this.status,
       nextHandIn: this.nextHandAt ? Math.max(0, this.nextHandAt - Date.now()) : null,

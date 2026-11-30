@@ -68,12 +68,22 @@ export function WaitingRoom({ table }: { table: TableView }) {
                     {s ? (s.isYou ? `${s.name} (sen)` : s.name) : 'Boş koltuk'}
                   </span>
                   <span className="hint">
-                    {esli && rel !== 0 ? (partner ? 'Eşin' : 'Rakip') : s?.isBot ? 'Bot · el açmaz' : s && !s.connected ? 'Bağlantı koptu' : s ? 'Hazır' : 'Bekleniyor'}
+                    {esli && rel !== 0 ? (partner ? 'Eşin' : 'Rakip') : s?.isBot ? (s.botLevel === 'usta' ? 'Usta bot · açar, işler' : 'Çaylak bot · el açmaz') : s && !s.connected ? 'Bağlantı koptu' : s ? 'Hazır' : 'Bekleniyor'}
                   </span>
-                  {table.youAreHost && !esli && rel !== 0 && (!s || s.isBot) && (
-                    <button className="btn small" onClick={() => socket.emit('table:bot', { seat, add: !s })}>
-                      {s ? 'Botu çıkar' : 'Bot ekle'}
+                  {table.youAreHost && !esli && rel !== 0 && s?.isBot && (
+                    <button className="btn small" onClick={() => socket.emit('table:bot', { seat, add: false })}>
+                      Botu çıkar
                     </button>
+                  )}
+                  {table.youAreHost && !esli && rel !== 0 && !s && (
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button className="btn small" title="Sadece çeker ve atar, el açmaz" onClick={() => socket.emit('table:bot', { seat, add: true, level: 'caylak' })}>
+                        Çaylak bot
+                      </button>
+                      <button className="btn small primary" title="Açar, işler, per indirir, okey alır" onClick={() => socket.emit('table:bot', { seat, add: true, level: 'usta' })}>
+                        Usta bot
+                      </button>
+                    </div>
                   )}
                   {!s && table.mySeat !== null && esli && (
                     <button className="btn small" onClick={() => socket.emit('table:join', { tableId: table.id, seat })}>

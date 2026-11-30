@@ -123,9 +123,13 @@ export interface GameView {
   totals: number[];
 }
 
+/** Çaylak: sadece çeker ve atar. Usta: açar, işler, per indirir, okey alır. */
+export type BotLevel = 'caylak' | 'usta';
+
 export interface SeatView {
   name: string;
   isBot: boolean;
+  botLevel?: BotLevel;
   connected: boolean;
   isYou: boolean;
   avatar: string | null;

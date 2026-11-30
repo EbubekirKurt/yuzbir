@@ -42,7 +42,7 @@ export function rulesSummary(s: Settings): string[] {
           ? 'Eşinin açılışı da senin sınırını yükseltir'
           : 'Sadece rakip takımın açılışı sınırını yükseltir'
         : 'Eşler karşılıklı oturur, eşli modda bot eklenemez'
-      : 'Boş koltuklara bot eklenebilir, botlar el açmaz',
+      : 'Boş koltuklara bot eklenebilir: Çaylak bot el açmaz, Usta bot açar ve işler',
     `${s.hands} el · Hamle süresi ${s.turnSeconds} sn · İşlek uyarısı ${s.islekUyari === false ? 'kapalı' : 'açık'}`,
   ];
 }

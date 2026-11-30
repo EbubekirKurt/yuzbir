@@ -31,7 +31,8 @@ import {
   userFromToken,
   type User,
 } from './auth';
-import { connectDb, dbReady, loadTableSnapshots, recentGames } from './db';
+import { connectDb, dbReady, gamesBetween, loadTableSnapshots, recentGames } from './db';
+import { buildLeaderboard, isMonthKey, monthKeyOf, monthLabel, monthRange, type RankedGame } from './leaderboard';
 import { startDiscordScheduler } from './discord';
 import { sendMail } from './mail';
 import { radioCategories, streamSource } from './radio';
@@ -447,6 +448,30 @@ app.get(
   }),
 );
 
+// Aylık sıralama (?ay=YYYY-MM, varsayılan bu ay; Türkiye saati)
+const boardCache = new Map<string, { at: number; data: unknown }>();
+app.get(
+  '/api/leaderboard',
+  route(async (req, res) => {
+    await requireUser(req);
+    const current = monthKeyOf(new Date());
+    const key = isMonthKey(req.query.ay) && req.query.ay <= current ? req.query.ay : current;
+    const cached = boardCache.get(key);
+    if (cached && Date.now() - cached.at < 30_000) return res.json(cached.data);
+    const [start, end] = monthRange(key);
+    const rows = buildLeaderboard((await gamesBetween(start, end)) as unknown as RankedGame[]);
+    const out = await Promise.all(
+      rows.map(async (r) => {
+        const u = await findUser(r.userId).catch(() => null);
+        return { ...r, name: u?.displayName ?? r.name, avatarUrl: u ? avatarUrl(u) : null };
+      }),
+    );
+    const data = { month: key, label: monthLabel(key), current, rows: out, dbReady: dbReady() };
+    boardCache.set(key, { at: Date.now(), data });
+    res.json(data);
+  }),
+);
+
 if (existsSync(clientDir)) {
   app.use(express.static(clientDir));
   app.get(/^\/(?!socket\.io|api\/).*/, (_req, res) => res.sendFile(path.join(clientDir, 'index.html')));
@@ -633,10 +658,10 @@ io.on('connection', (socket: Socket) => {
     broadcastLobby();
   });
 
-  socket.on('table:bot', (data: { seat: number; add: boolean }) => {
+  socket.on('table:bot', (data: { seat: number; add: boolean; level?: string }) => {
     const t = me.tableId ? tables.get(me.tableId) : undefined;
     if (!t) return;
-    const err = t.setBot(me.playerId, Number(data?.seat), !!data?.add);
+    const err = t.setBot(me.playerId, Number(data?.seat), !!data?.add, data?.level === 'usta' ? 'usta' : 'caylak');
     if (err) return toast(err);
     broadcastTable(t);
     broadcastLobby();
